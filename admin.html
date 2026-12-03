@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat X — Admin Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #05070b; color: #fff; min-height: 100dvh; display: flex; justify-content: center; padding: 18px; }
+    .panel {
+      width: 100%; max-width: 560px; background: #0d111b; border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 18px;
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 14px; }
+    .badge { background: linear-gradient(135deg, #00d2ff, #7a28cb); padding: 5px 12px; border-radius: 20px; font-size: 11.5px; font-weight: 800; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .stat-box { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); padding: 12px; border-radius: 14px; text-align: center; }
+    .stat-num { font-size: 22px; font-weight: 900; color: #00d2ff; }
+    .stat-lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .card {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      padding: 12px 14px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .pay-card {
+      background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 12px 14px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .u-name { font-weight: 700; font-size: 14.5px; display: flex; align-items: center; gap: 5px; }
+    .u-email { font-size: 11.5px; color: #94a3b8; }
+    .btn { padding: 7px 13px; border-radius: 10px; border: none; font-weight: 700; font-size: 12px; cursor: pointer; }
+    .btn-give { background: #1d9bf0; color: #fff; }
+    .btn-approve { background: #22c55e; color: #fff; }
+    .btn-remove { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .login-box { text-align: center; padding: 40px 10px; display: flex; flex-direction: column; gap: 15px; align-items: center; }
+    .g-btn { background: #fff; color: #111; padding: 12px 22px; border-radius: 12px; border: none; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div class="panel">
+    <div class="top">
+      <h2>Chat X Control</h2>
+      <span class="badge">ADMIN PRO</span>
+    </div>
+
+    <div id="adminLogin" class="login-box">
+      <p style="color:#94a3b8;font-size:14px;">Admin Gmail (asaayush48@gmail.com) se login karein:</p>
+      <button class="g-btn" id="loginBtn">Admin Gmail Login</button>
+    </div>
+
+    <div id="adminDashboard" style="display:none; flex-direction:column; gap:16px;">
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-num" id="statUsers">0</div><div class="stat-lbl">Total Users</div></div>
+        <div class="stat-box"><div class="stat-num" id="statVerified">0</div><div class="stat-lbl">Blue Ticks</div></div>
+        <div class="stat-box"><div class="stat-num" id="statPayments">0</div><div class="stat-lbl">₹45 Requests</div></div>
+      </div>
+
+      <div>
+        <p style="font-size:13px;color:#4ade80;font-weight:800;margin-bottom:8px;">💰 ₹45 Blue Tick Payment Requests (Live):</p>
+        <div id="paymentsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+
+      <div>
+        <p style="font-size:13px;color:#00d2ff;font-weight:700;margin-bottom:8px;">👥 Users & Blue Tick Verification:</p>
+        <div id="usersList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+
+      <div>
+        <p style="font-size:13px;color:#00d2ff;font-weight:700;margin-bottom:8px;">🖼️ Post Moderation (Delete Posts):</p>
+        <div id="postsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDpbfIEkCJ8YFmt8lzDSpSXFK7TgOLMQUo",
+      authDomain: "chatx-e8335.firebaseapp.com",
+      projectId: "chatx-e8335",
+      storageBucket: "chatx-e8335.firebasestorage.app",
+      messagingSenderId: "789916098465",
+      appId: "1:789916098465:web:51ce3634b521b3c7adb5e0",
+      measurementId: "G-EK38WKL41G"
+    };
+
+    const ADMIN_EMAIL = "asaayush48@gmail.com";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    const blueTick = `<svg width="15" height="15" viewBox="0 0 24 24" fill="#1d9bf0"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>`;
+
+    document.getElementById('loginBtn').onclick = () => signInWithPopup(auth, provider);
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user) return;
+      if (user.email !== ADMIN_EMAIL) {
+        alert("Access Denied! Sirf asaayush48@gmail.com se login karein.");
+        signOut(auth);
+        return;
+      }
+      document.getElementById('adminLogin').style.display = 'none';
+      document.getElementById('adminDashboard').style.display = 'flex';
+      loadAdminData();
+    });
+
+    function loadAdminData() {
+      // 1. Live ₹45 Payment Requests
+      const payList = document.getElementById('paymentsList');
+      onSnapshot(query(collection(db, "payment_requests"), orderBy("createdAt", "desc")), (snap) => {
+        payList.innerHTML = "";
+        let pendingCount = 0;
+        snap.forEach((docSnap) => {
+          const r = docSnap.data();
+          if (r.status === "pending") pendingCount++;
+          const card = document.createElement('div');
+          card.className = 'pay-card';
+          card.innerHTML = `
+            <div>
+              <div class="u-name">@${r.username} — ₹${r.amount}</div>
+              <div class="u-email">UTR: <b style="color:#fff;">${r.utr}</b> • Status: <b>${r.status.toUpperCase()}</b></div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              ${r.status === 'pending' ? `<button class="btn btn-approve">Approve 30d</button>` : ''}
+              <button class="btn btn-remove">Delete</button>
+            </div>
+          `;
+          if (r.status === 'pending') {
+            card.querySelector('.btn-approve').onclick = async () => {
+              const thirtyDaysMs = Date.now() + (30 * 24 * 60 * 60 * 1000);
+              await updateDoc(doc(db, "users", r.uid), { verified: true, verifiedUntil: thirtyDaysMs });
+              await updateDoc(doc(db, "payment_requests", docSnap.id), { status: "approved" });
+            };
+          }
+          card.querySelector('.btn-remove').onclick = () => deleteDoc(doc(db, "payment_requests", docSnap.id));
+          payList.appendChild(card);
+        });
+        document.getElementById('statPayments').textContent = pendingCount;
+        if (snap.empty) payList.innerHTML = `<div style="font-size:12px;color:#64748b;">Abhi koi payment request nahi hai.</div>`;
+      });
+
+      // 2. Users Management
+      const uList = document.getElementById('usersList');
+      onSnapshot(collection(db, "users"), (snap) => {
+        uList.innerHTML = "";
+        let vCount = 0;
+        document.getElementById('statUsers').textContent = snap.size;
+        snap.forEach((docSnap) => {
+          const u = docSnap.data();
+          if (u.verified) vCount++;
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <div>
+              <div class="u-name">${u.fullName || u.username} (@${u.username}) ${u.verified ? blueTick : ''}</div>
+              <div class="u-email">${u.email}</div>
+            </div>
+            <button class="btn ${u.verified ? 'btn-remove' : 'btn-give'}">
+              ${u.verified ? 'Remove Tick' : 'Give 30d Tick'}
+            </button>
+          `;
+          card.querySelector('button').onclick = () => {
+            const nextState = !u.verified;
+            updateDoc(doc(db, "users", docSnap.id), {
+              verified: nextState,
+              verifiedUntil: nextState ? Date.now() + (30 * 24 * 60 * 60 * 1000) : null
+            });
+          };
+          uList.appendChild(card);
+        });
+        document.getElementById('statVerified').textContent = vCount;
+      });
+
+      // 3. Posts Moderation
+      const pList = document.getElementById('postsList');
+      onSnapshot(collection(db, "posts"), (snap) => {
+        pList.innerHTML = "";
+        snap.forEach((docSnap) => {
+          const p = docSnap.data();
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <div style="overflow:hidden;">
+              <div class="u-name">@${p.username}</div>
+              <div class="u-email">${p.caption || '(Media Post)'}</div>
+            </div>
+            <button class="btn btn-remove">Delete</button>
+          `;
+          card.querySelector('button').onclick = () => deleteDoc(doc(db, "posts", docSnap.id));
+          pList.appendChild(card);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

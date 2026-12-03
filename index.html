@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat X — Social, Stories & Live Call</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: #05070b; color: #fff; height: 100dvh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+
+    /* White Splash Intro with RGB Chat X */
+    #whiteIntro {
+      position: fixed; inset: 0; background: #ffffff; z-index: 9999;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px;
+      animation: hideIntro 0.6s ease 2.1s forwards; pointer-events: none;
+    }
+    .rgb-logo-box {
+      width: 82px; height: 82px; border-radius: 24px; background: #0a0d14;
+      display: flex; align-items: center; justify-content: center; font-size: 42px; font-weight: 900;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.18); animation: popLogo 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+    .rgb-text {
+      font-size: 36px; font-weight: 950; letter-spacing: -1px;
+      background: linear-gradient(90deg, #ff004c, #ff8a00, #00e676, #00d2ff, #8a2be2, #ff004c);
+      background-size: 300% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      animation: rgbFlow 2s linear infinite;
+    }
+    @keyframes rgbFlow { to { background-position: 300% center; } }
+    @keyframes popLogo { 0% { transform: scale(0.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes hideIntro { to { opacity: 0; visibility: hidden; } }
+
+    .orb { position: fixed; border-radius: 50%; filter: blur(95px); z-index: 0; animation: float 9s infinite alternate ease-in-out; pointer-events: none; }
+    .orb1 { width: 300px; height: 300px; background: rgba(0, 210, 255, 0.18); top: -70px; left: -70px; }
+    .orb2 { width: 340px; height: 340px; background: rgba(138, 43, 226, 0.2); bottom: -90px; right: -70px; }
+    @keyframes float { to { transform: translate(35px, 45px) scale(1.15); } }
+
+    .app {
+      position: relative; z-index: 1; width: 100%; max-width: 440px; height: 100dvh; max-height: 880px;
+      background: rgba(13, 17, 27, 0.95); backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; overflow: hidden;
+    }
+    @media (min-width: 480px) { .app { height: 94dvh; border-radius: 28px; box-shadow: 0 25px 60px rgba(0,0,0,0.7); } }
+
+    .screen { display: none; flex-direction: column; height: 100%; width: 100%; }
+    .screen.active { display: flex; }
+
+    .center-box { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px; text-align: center; gap: 12px; overflow-y: auto; }
+    .title-grad {
+      font-size: 26px; font-weight: 900; letter-spacing: -0.5px;
+      background: linear-gradient(90deg, #fff, #00d2ff, #c084fc, #fff); background-size: 200% auto;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: shine 3s linear infinite;
+    }
+    @keyframes shine { to { background-position: 200% center; } }
+
+    .btn-primary {
+      width: 100%; max-width: 300px; padding: 12px 18px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #00d2ff, #7a28cb); color: #fff; font-size: 14.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .google-btn {
+      width: 100%; max-width: 300px; padding: 12px 18px; border-radius: 14px; border: none;
+      background: #fff; color: #111; font-size: 14.5px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .field-wrap { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+    .field-wrap label { font-size: 11.5px; color: #94a3b8; display: flex; justify-content: space-between; padding: 0 4px; }
+    .text-input {
+      width: 100%; padding: 11px 14px; border-radius: 13px;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15);
+      color: #fff; font-size: 14px; outline: none;
+    }
+
+    .header {
+      padding: 13px 16px; background: rgba(255,255,255,0.02); border-bottom: 1px solid rgba(255,255,255,0.07);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; }
+    .logo-sm {
+      width: 34px; height: 34px; border-radius: 11px; background: linear-gradient(135deg, #00d2ff, #7a28cb);
+      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 17px;
+    }
+    .icon-btn {
+      background: rgba(255,255,255,0.08); border: none; color: #fff; padding: 7px 11px;
+      border-radius: 10px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 4px;
+    }
+
+    .stories-bar {
+      display: flex; gap: 12px; padding: 10px 14px; overflow-x: auto;
+      border-bottom: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.015);
+    }
+    .stories-bar::-webkit-scrollbar { display: none; }
+    .story-item { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; flex-shrink: 0; width: 62px; }
+    .story-ring {
+      width: 56px; height: 56px; border-radius: 50%; padding: 2.5px;
+      background: linear-gradient(45deg, #f59e0b, #ec4899, #8b5cf6, #00d2ff);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .story-ring.add { background: rgba(255,255,255,0.18); }
+    .story-inner {
+      width: 100%; height: 100%; border-radius: 50%; background: #0d111b;
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; overflow: hidden;
+    }
+    .story-inner img { width: 100%; height: 100%; object-fit: cover; }
+    .story-label { font-size: 11px; color: #cbd5e1; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .tab-view { display: none; flex: 1; overflow-y: auto; flex-direction: column; padding: 12px 14px; gap: 12px; }
+    .tab-view.active { display: flex; }
+
+    .bottom-nav {
+      display: flex; background: rgba(8, 11, 18, 0.98); border-top: 1px solid rgba(255,255,255,0.08);
+      padding: 8px 4px; justify-content: space-around;
+    }
+    .nav-item {
+      background: none; border: none; color: #64748b; font-size: 11px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 10px;
+    }
+    .nav-item span.ico { font-size: 19px; }
+    .nav-item.active { color: #00d2ff; }
+
+    .card {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .user-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .avatar {
+      width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #00d2ff, #7a28cb);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex-shrink: 0; overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .u-meta { flex: 1; overflow: hidden; }
+    .u-title { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 4px; }
+    .u-sub { font-size: 11px; color: #94a3b8; }
+    .blue-tick { width: 14px; height: 14px; flex-shrink: 0; }
+
+    .follow-btn {
+      padding: 6px 14px; border-radius: 20px; border: none; font-size: 12px; font-weight: 700; cursor: pointer;
+      background: linear-gradient(135deg, #0099ff, #7a28cb); color: #fff;
+    }
+    .follow-btn.following { background: rgba(255,255,255,0.12); color: #cbd5e1; }
+    .msg-pill {
+      padding: 6px 12px; border-radius: 20px; border: 1px solid rgba(0,210,255,0.4);
+      background: rgba(0,210,255,0.12); color: #00d2ff; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Instagram Profile Banner & Pro Dashboard */
+    .prof-banner {
+      width: 100%; height: 115px; border-radius: 16px; background: linear-gradient(135deg, #0f172a, #1e1b4b, #311042);
+      position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);
+    }
+    .prof-banner img { width: 100%; height: 100%; object-fit: cover; }
+    .prof-avatar-lg {
+      width: 78px; height: 78px; border-radius: 50%; border: 3px solid #0d111b;
+      background: linear-gradient(135deg, #00d2ff, #7a28cb); margin: -38px auto 4px;
+      position: relative; z-index: 2; display: flex; align-items: center; justify-content: center;
+      font-size: 30px; font-weight: 900; overflow: hidden;
+    }
+    .prof-avatar-lg img { width: 100%; height: 100%; object-fit: cover; }
+    .pro-dash-card {
+      background: linear-gradient(135deg, rgba(0,210,255,0.12), rgba(122,40,203,0.15));
+      border: 1px solid rgba(0,210,255,0.3); border-radius: 16px; padding: 12px 14px; cursor: pointer;
+    }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .stat-pill { background: rgba(255,255,255,0.05); padding: 10px 6px; border-radius: 12px; }
+
+    .post-media { width: 100%; max-height: 330px; object-fit: cover; border-radius: 14px; background: #000; }
+    .post-actions { display: flex; align-items: center; gap: 14px; padding-top: 2px; }
+    .action-btn { background: none; border: none; color: #cbd5e1; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+    .action-btn.liked { color: #f43f5e; }
+    .comments-box { background: rgba(0,0,0,0.25); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+    .comment-input-row { display: flex; gap: 6px; margin-top: 4px; }
+    .comment-input-row input { flex: 1; background: rgba(255,255,255,0.07); border: none; padding: 7px 10px; border-radius: 8px; color: #fff; font-size: 12px; outline: none; }
+
+    .sub-modal {
+      position: absolute; inset: 0; background: #090d16; z-index: 40; display: none; flex-direction: column; overflow-y: auto;
+    }
+    .sub-modal.active { display: flex; }
+
+    #dmScreen { position: absolute; inset: 0; background: #0a0e17; z-index: 20; }
+    .chat-box { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .msg {
+      max-width: 78%; padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.4; word-wrap: break-word;
+    }
+    .msg.other { align-self: flex-start; background: rgba(255,255,255,0.09); border-bottom-left-radius: 4px; }
+    .msg.me { align-self: flex-end; background: linear-gradient(135deg, #0099ff, #7a28cb); border-bottom-right-radius: 4px; }
+    .msg img, .msg video { max-width: 100%; border-radius: 12px; margin-top: 4px; display: block; }
+    .time { display: block; font-size: 10px; opacity: 0.65; margin-top: 4px; text-align: right; }
+
+    .input-bar { padding: 10px 12px; background: #06080e; border-top: 1px solid rgba(255,255,255,0.08); display: flex; gap: 8px; align-items: center; }
+    .input-bar input[type="text"] {
+      flex: 1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
+      padding: 10px 14px; border-radius: 22px; color: #fff; font-size: 14px; outline: none;
+    }
+    .circle-btn {
+      width: 40px; height: 40px; border-radius: 50%; border: none; background: linear-gradient(135deg, #00d2ff, #7a28cb);
+      color: #fff; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    #storyViewer {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 90;
+      display: none; flex-direction: column; justify-content: space-between; padding: 20px;
+    }
+    #storyViewer.active { display: flex; }
+    #storyViewerImg { max-width: 100%; max-height: 75dvh; object-fit: contain; border-radius: 16px; margin: auto; }
+
+    #callOverlay {
+      position: fixed; inset: 0; background: rgba(5, 7, 11, 0.97); z-index: 100;
+      display: none; flex-direction: column; justify-content: space-between; align-items: center; padding: 30px 20px;
+    }
+    #callOverlay.active { display: flex; }
+    .video-grid { position: relative; width: 100%; max-width: 400px; flex: 1; display: flex; align-items: center; justify-content: center; margin: 16px 0; }
+    #remoteVideo { width: 100%; height: 100%; object-fit: cover; border-radius: 20px; background: #141926; }
+    #localVideo { position: absolute; bottom: 14px; right: 14px; width: 105px; height: 145px; object-fit: cover; border-radius: 14px; border: 2px solid #00d2ff; background: #000; }
+    .call-actions { display: flex; gap: 22px; }
+    .call-btn { width: 60px; height: 60px; border-radius: 50%; border: none; font-size: 24px; color: #fff; cursor: pointer; }
+    .end-call { background: #ef4444; }
+    .accept-call { background: #22c55e; }
+  </style>
+</head>
+<body>
+
+  <!-- White Intro Screen with RGB Chat X -->
+  <div id="whiteIntro">
+    <div class="rgb-logo-box"><span class="rgb-text" style="font-size:42px;">X</span></div>
+    <div class="rgb-text">Chat X</div>
+    <div style="font-size:12px;color:#64748b;font-weight:600;letter-spacing:1px;">CONNECT • SHARE • LIVE</div>
+  </div>
+
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+
+  <div class="app">
+    <!-- 1. Login Screen -->
+    <div class="screen active" id="loginScreen">
+      <div class="center-box">
+        <div class="rgb-logo-box" style="width:64px;height:64px;border-radius:18px;"><span class="rgb-text" style="font-size:32px;">X</span></div>
+        <div class="title-grad">Chat X</div>
+        <p style="color:#94a3b8;font-size:13px;">Stories, Feed, Search, Follow, DM & Live Calls</p>
+
+        <button class="google-btn" id="googleLoginBtn">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20" />
+          Continue with Gmail
+        </button>
+
+        <div style="font-size:12px;color:#64748b;">— ya Email se login karein —</div>
+
+        <input type="email" id="emailInput" class="text-input" style="max-width:300px;" placeholder="Email likhein" />
+        <input type="password" id="passInput" class="text-input" style="max-width:300px;" placeholder="Password (min 6 letters)" />
+        <button class="btn-primary" id="emailLoginBtn">Login / Create Account</button>
+        <p id="authStatus" style="color:#38bdf8;font-size:12.5px;max-width:300px;"></p>
+      </div>
+    </div>
+
+    <!-- 2. Profile Setup (Full Name + Unique Username + Bio with Strict Limits) -->
+    <div class="screen" id="usernameScreen">
+      <div class="center-box">
+        <div class="title-grad">Create Your Profile</div>
+        <p style="color:#94a3b8;font-size:12.5px;">Apna Name, Unique Username aur Bio set karein:</p>
+
+        <div class="field-wrap">
+          <label><span>Full Name</span><span id="nameCount">0/25</span></label>
+          <input type="text" id="fullNameInput" class="text-input" placeholder="Aayush Kumar" maxlength="25" />
+        </div>
+
+        <div class="field-wrap">
+          <label><span>Username (Unique)</span><span id="unameCount">0/18</span></label>
+          <input type="text" id="usernameInput" class="text-input" placeholder="aayush_x" maxlength="18" />
+        </div>
+
+        <div class="field-wrap">
+          <label><span>Bio</span><span id="bioCount">0/120</span></label>
+          <textarea id="bioInput" class="text-input" rows="2" placeholder="Apne baare mein likhein..." maxlength="120" style="resize:none;"></textarea>
+        </div>
+
+        <button class="btn-primary" id="saveUsernameBtn">Book Username & Enter</button>
+        <p id="userError" style="color:#ff6b6b;font-size:13px;font-weight:700;max-width:300px;"></p>
+      </div>
+    </div>
+
+    <!-- 3. Main App -->
+    <div class="screen" id="mainScreen">
+      <div class="header">
+        <div class="brand">
+          <div class="logo-sm">X</div>
+          <div class="title-grad" style="font-size:20px;">Chat X</div>
+        </div>
+        <div id="headerUser" style="font-size:12px;color:#cbd5e1;display:flex;align-items:center;gap:4px;"></div>
+      </div>
+
+      <div class="stories-bar" id="storiesBar">
+        <label class="story-item">
+          <div class="story-ring add"><div class="story-inner">+</div></div>
+          <span class="story-label">Add Story</span>
+          <input type="file" id="storyFileInput" accept="image/*" hidden />
+        </label>
+      </div>
+
+      <!-- Feed Tab -->
+      <div class="tab-view active" id="tabFeed">
+        <div id="feedList" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+
+      <!-- Search Tab -->
+      <div class="tab-view" id="tabSearch">
+        <input type="text" id="searchInput" placeholder="🔍 Name ya @username search karein..." style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);padding:12px 16px;border-radius:14px;color:#fff;outline:none;font-size:14px;" />
+        <div id="usersSearchList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+
+      <!-- Create Post Tab -->
+      <div class="tab-view" id="tabCreate">
+        <div class="card" style="gap:14px;padding:18px;">
+          <div style="font-size:16px;font-weight:800;color:#00d2ff;">✨ Naya Post Banayein</div>
+          <input type="text" id="postCaption" maxlength="200" placeholder="Caption likhein (max 200 letters)..." style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);padding:12px;border-radius:12px;color:#fff;outline:none;font-size:14px;" />
+          <label style="background:rgba(0,210,255,0.1);border:1px dashed #00d2ff;padding:20px;border-radius:14px;text-align:center;cursor:pointer;font-size:13.5px;color:#38bdf8;">
+            📸 Photo ya Chhota Video Chunein
+            <input type="file" id="postFile" accept="image/*,video/*" hidden />
+          </label>
+          <div id="selectedFileName" style="font-size:12px;color:#94a3b8;text-align:center;"></div>
+          <button id="publishPostBtn" class="btn-primary" style="max-width:100%;">Share Post</button>
+          <div id="uploadStatus" style="font-size:12.5px;color:#4ade80;text-align:center;"></div>
+        </div>
+      </div>
+
+      <!-- Chats Tab -->
+      <div class="tab-view" id="tabChats">
+        <p style="font-size:12px;color:#94a3b8;">Kisi bhi user par tap karke DM ya Voice/Video Call karein:</p>
+        <div id="chatUsersList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+
+      <!-- Instagram-Style Profile Tab -->
+      <div class="tab-view" id="tabProfile">
+        <div class="prof-banner" id="profBannerBox"></div>
+        <div class="prof-avatar-lg" id="profAvatar">X</div>
+
+        <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;">
+          <div class="u-title" id="profFullName" style="font-size:18px;"></div>
+          <div id="profUsername" style="font-size:12.5px;color:#00d2ff;font-weight:600;"></div>
+          <div id="profBio" style="font-size:13px;color:#cbd5e1;max-width:320px;margin-top:4px;white-space:pre-line;"></div>
+          <div id="blueTickExpiryTag" style="font-size:11px;color:#38bdf8;margin-top:2px;"></div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-pill"><b id="statMyPosts" style="font-size:16px;">0</b><div class="u-sub">Posts</div></div>
+          <div class="stat-pill"><b id="statMyFollowers" style="font-size:16px;">0</b><div class="u-sub">Followers</div></div>
+          <div class="stat-pill"><b id="statMyFollowing" style="font-size:16px;">0</b><div class="u-sub">Following</div></div>
+        </div>
+
+        <div class="pro-dash-card" id="openProDashBtn">
+          <div style="font-weight:800;font-size:13.5px;color:#38bdf8;">📊 Professional Dashboard</div>
+          <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Accounts reached, engagement & creator insights dekhein →</div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="icon-btn" id="openEditProfileBtn" style="justify-content:center;padding:10px;font-weight:700;">✏️ Edit Profile</button>
+          <button class="icon-btn" id="openSettingsBtn" style="justify-content:center;padding:10px;font-weight:700;">⚙️ Settings & Tick</button>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <button class="nav-item active" data-tab="tabFeed"><span class="ico">🏠</span>Feed</button>
+        <button class="nav-item" data-tab="tabSearch"><span class="ico">🔍</span>Search</button>
+        <button class="nav-item" data-tab="tabCreate"><span class="ico">➕</span>Post</button>
+        <button class="nav-item" data-tab="tabChats"><span class="ico">💬</span>Chats</button>
+        <button class="nav-item" data-tab="tabProfile"><span class="ico">👤</span>Profile</button>
+      </div>
+    </div>
+
+    <!-- Sub-Modal 1: Edit Profile -->
+    <div class="sub-modal" id="editProfileModal">
+      <div class="header">
+        <button class="icon-btn" onclick="document.getElementById('editProfileModal').classList.remove('active')">← Back</button>
+        <b>Edit Profile</b>
+        <button class="follow-btn" id="saveProfileChangesBtn">Save</button>
+      </div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:14px;">
+        <div class="card">
+          <label style="font-size:13px;font-weight:700;color:#00d2ff;">🖼️ Profile Avatar (Photo)</label>
+          <input type="file" id="editAvatarFile" accept="image/*" style="font-size:12px;color:#cbd5e1;" />
+        </div>
+        <div class="card">
+          <label style="font-size:13px;font-weight:700;color:#c084fc;">🌄 Cover Banner</label>
+          <input type="file" id="editBannerFile" accept="image/*" style="font-size:12px;color:#cbd5e1;" />
+        </div>
+        <div class="field-wrap" style="max-width:100%;">
+          <label><span>Full Name (Max 25)</span><span id="editNameCount">0/25</span></label>
+          <input type="text" id="editFullName" class="text-input" maxlength="25" />
+        </div>
+        <div class="field-wrap" style="max-width:100%;">
+          <label><span>Bio (Max 120)</span><span id="editBioCount">0/120</span></label>
+          <textarea id="editBio" class="text-input" rows="3" maxlength="120" style="resize:none;"></textarea>
+        </div>
+        <p id="editStatus" style="color:#4ade80;font-size:12.5px;text-align:center;"></p>
+      </div>
+    </div>
+
+    <!-- Sub-Modal 2: Professional Dashboard -->
+    <div class="sub-modal" id="proDashModal">
+      <div class="header">
+        <button class="icon-btn" onclick="document.getElementById('proDashModal').classList.remove('active')">← Back</button>
+        <b>Professional Dashboard</b>
+        <span style="font-size:11px;color:#00d2ff;">CREATOR</span>
+      </div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        <div class="card">
+          <div style="font-size:12px;color:#94a3b8;">Accounts Reached (Last 30 Days)</div>
+          <div style="font-size:26px;font-weight:900;color:#00d2ff;" id="proReach">0</div>
+        </div>
+        <div class="card">
+          <div style="font-size:12px;color:#94a3b8;">Total Post Likes & Engagement</div>
+          <div style="font-size:26px;font-weight:900;color:#c084fc;" id="proLikes">0</div>
+        </div>
+        <div class="card">
+          <div style="font-size:12px;color:#94a3b8;">Creator Verification Status</div>
+          <div style="font-size:14px;font-weight:700;margin-top:4px;" id="proTickStatus">Not Verified</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sub-Modal 3: Settings & ₹45 Blue Tick Subscription -->
+    <div class="sub-modal" id="settingsModal">
+      <div class="header">
+        <button class="icon-btn" onclick="document.getElementById('settingsModal').classList.remove('active')">← Back</button>
+        <b>Settings & Activity</b>
+        <span></span>
+      </div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        <div class="card" style="border-color:rgba(29,155,240,0.45);background:rgba(29,155,240,0.08);">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:20px;">☑️</span>
+            <div>
+              <div style="font-weight:800;font-size:15px;">Chat X Blue Tick (1 Month)</div>
+              <div style="font-size:12px;color:#94a3b8;">Sirf ₹45 / month mein Verified Badge paayein</div>
+            </div>
+          </div>
+          <button class="btn-primary" id="buyBlueTickBtn" style="max-width:100%;">Get Blue Tick — ₹45 / Month</button>
+        </div>
+
+        <div class="card">
+          <div style="font-size:13px;font-weight:700;">🔒 Account & Privacy</div>
+          <div style="font-size:12px;color:#94a3b8;">Username: <b id="setUname" style="color:#fff;"></b></div>
+          <div style="font-size:12px;color:#94a3b8;">Email: <b id="setEmail" style="color:#fff;"></b></div>
+        </div>
+
+        <button id="logoutBtn" class="btn-primary" style="max-width:100%;background:#ef4444;">Log Out</button>
+      </div>
+    </div>
+
+    <!-- Sub-Modal 4: Real qr.png Modified PhonePe QR Payment (5-Minute Expiry) -->
+    <div class="sub-modal" id="paymentModal">
+      <div class="header">
+        <button class="icon-btn" id="closePaymentBtn">← Cancel</button>
+        <b>Blue Tick Payment (₹45)</b>
+        <span id="qrTimerBadge" style="background:#ef4444;padding:4px 9px;border-radius:10px;font-size:12px;font-weight:800;">05:00</span>
+      </div>
+      <div style="padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;">
+        <p style="font-size:12.5px;color:#cbd5e1;">PhonePe / किसी भी UPI App से नीचे दिए गए QR को स्कैन करके <b>₹45</b> पेमेंट करें:</p>
+
+        <div style="background:#fff;padding:12px;border-radius:18px;box-shadow:0 10px 30px rgba(0,210,255,0.25);">
+          <canvas id="dynamicQrCanvas" width="250" height="295"></canvas>
+        </div>
+
+        <div id="qrExpiredMsg" style="display:none;color:#ff6b6b;font-weight:800;font-size:14px;">
+          ⚠️ QR Code Expire ho gaya hai! Wapas jaakar naya QR generate karein.
+        </div>
+
+        <div id="paymentProofForm" style="width:100%;max-width:300px;display:flex;flex-direction:column;gap:8px;">
+          <input type="text" id="utrInput" class="text-input" placeholder="12-Digit UPI Ref / UTR No. likhein" maxlength="20" />
+          <button class="btn-primary" id="submitPaymentBtn">I Have Paid ₹45 (Notify Admin)</button>
+          <p id="payStatusMsg" style="font-size:12px;color:#4ade80;"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Private DM & Call Screen -->
+    <div class="screen" id="dmScreen">
+      <div class="header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button class="icon-btn" id="closeDmBtn">←</button>
+          <div class="u-title" id="dmPartnerName">User</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="icon-btn" id="voiceCallBtn" title="Voice Call">📞</button>
+          <button class="icon-btn" id="videoCallBtn" title="Video Call">📹</button>
+        </div>
+      </div>
+
+      <div class="chat-box" id="dmChatBox"></div>
+
+      <form class="input-bar" id="dmForm">
+        <label class="icon-btn" style="cursor:pointer;padding:9px 11px;">
+          📎
+          <input type="file" id="dmMediaInput" accept="image/*,video/*" hidden />
+        </label>
+        <input type="text" id="dmInput" placeholder="Message likhein..." autocomplete="off" />
+        <button type="submit" class="circle-btn">➤</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Story Viewer -->
+  <div id="storyViewer">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div class="u-title" id="storyViewerUser">User</div>
+      <button class="icon-btn" id="closeStoryBtn">✕</button>
+    </div>
+    <img id="storyViewerImg" src="" />
+    <div style="text-align:center;font-size:12px;color:#94a3b8;">24h Story</div>
+  </div>
+
+  <!-- Live Call Modal -->
+  <div id="callOverlay">
+    <div style="text-align:center;">
+      <div class="title-grad" id="callTitle" style="font-size:22px;">Calling...</div>
+      <div id="callStatusText" style="font-size:13px;color:#94a3b8;margin-top:4px;">Connecting</div>
+    </div>
+    <div class="video-grid">
+      <video id="remoteVideo" autoplay playsinline></video>
+      <video id="localVideo" autoplay muted playsinline></video>
+    </div>
+    <div class="call-actions">
+      <button class="call-btn accept-call" id="acceptCallBtn" style="display:none;">📞</button>
+      <button class="call-btn end-call" id="endCallBtn">📵</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, arrayUnion, arrayRemove, onSnapshot, collection, addDoc, query, where, orderBy, limit, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDpbfIEkCJ8YFmt8lzDSpSXFK7TgOLMQUo",
+      authDomain: "chatx-e8335.firebaseapp.com",
+      projectId: "chatx-e8335",
+      storageBucket: "chatx-e8335.firebasestorage.app",
+      messagingSenderId: "789916098465",
+      appId: "1:789916098465:web:51ce3634b521b3c7adb5e0",
+      measurementId: "G-EK38WKL41G"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    function processMediaFile(file, maxW = 720) {
+      return new Promise((resolve, reject) => {
+        if (file.type.startsWith('image')) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const scale = Math.min(1, maxW / img.width);
+              canvas.width = img.width * scale;
+              canvas.height = img.height * scale;
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve({ url: canvas.toDataURL('image/jpeg', 0.72), type: 'image' });
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        } else if (file.type.startsWith('video')) {
+          if (file.size > 750 * 1024) {
+            reject(new Error("Video 750KB se chhota chunein (short clip)"));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (e) => resolve({ url: e.target.result, type: 'video' });
+          reader.readAsDataURL(file);
+        } else {
+          reject(new Error("Sirf Photo ya Video chunein"));
+        }
+      });
+    }
+
+    const blueTickSVG = `<svg class="blue-tick" viewBox="0 0 24 24" fill="#1d9bf0"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>`;
+
+    let me = null;
+    let allUsers = {};
+    let allPosts = [];
+    let activePartner = null;
+    let dmUnsub = null;
+    let qrInterval = null;
+
+    function isUserVerified(u) {
+      if (!u || !u.verified) return false;
+      if (u.verifiedUntil && Date.now() > u.verifiedUntil) return false;
+      return true;
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      document.querySelectorAll('.tab-view').forEach(t => t.classList.toggle('active', t.id === tabId));
+    }
+    document.querySelectorAll('.nav-item').forEach(btn => btn.onclick = () => switchTab(btn.dataset.tab));
+
+    const bindCounter = (inputId, countId, max) => {
+      const el = document.getElementById(inputId);
+      const cnt = document.getElementById(countId);
+      el.oninput = () => { cnt.textContent = `${el.value.length}/${max}`; };
+    };
+    bindCounter('fullNameInput', 'nameCount', 25);
+    bindCounter('usernameInput', 'unameCount', 18);
+    bindCounter('bioInput', 'bioCount', 120);
+    bindCounter('editFullName', 'editNameCount', 25);
+    bindCounter('editBio', 'editBioCount', 120);
+
+    const authStatus = document.getElementById('authStatus');
+    getRedirectResult(auth).catch(err => { authStatus.textContent = "Error: " + err.message; });
+
+    document.getElementById('googleLoginBtn').onclick = async () => {
+      authStatus.textContent = "Opening Google Login...";
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
+          await signInWithRedirect(auth, provider);
+        } else {
+          authStatus.textContent = "Google Login Error: " + err.message;
+        }
+      }
+    };
+
+    document.getElementById('emailLoginBtn').onclick = async () => {
+      const email = document.getElementById('emailInput').value.trim();
+      const pass = document.getElementById('passInput').value.trim();
+      if (!email || pass.length < 6) {
+        authStatus.textContent = "Sahi Email aur kam se kam 6 letter ka Password likhein.";
+        return;
+      }
+      authStatus.textContent = "Logging in...";
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+          try { await createUserWithEmailAndPassword(auth, email, pass); }
+          catch (e2) { authStatus.textContent = e2.message; }
+        } else { authStatus.textContent = err.message; }
+      }
+    };
+
+    document.getElementById('logoutBtn').onclick = () => {
+      document.getElementById('settingsModal').classList.remove('active');
+      signOut(auth);
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) { me = null; showScreen('loginScreen'); return; }
+      authStatus.textContent = "";
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (snap.exists() && snap.data().username) {
+        me = snap.data();
+        initApp();
+      } else {
+        me = { uid: user.uid, email: user.email };
+        showScreen('usernameScreen');
+      }
+    });
+
+    document.getElementById('saveUsernameBtn').onclick = async () => {
+      const btn = document.getElementById('saveUsernameBtn');
+      const errBox = document.getElementById('userError');
+      const fullName = document.getElementById('fullNameInput').value.trim().slice(0, 25);
+      const uname = document.getElementById('usernameInput').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 18);
+      const bio = document.getElementById('bioInput').value.trim().slice(0, 120);
+
+      if (fullName.length < 2) {
+        errBox.textContent = "Apna Full Name likhein (kam se kam 2 letters).";
+        return;
+      }
+      if (uname.length < 3) {
+        errBox.textContent = "Kam se kam 3 letters/numbers ka username likhein.";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Checking availability...";
+      errBox.textContent = "";
+
+      try {
+        const unameDocRef = doc(db, "usernames", uname);
+        const unameSnap = await getDoc(unameDocRef);
+        const usersQuery = query(collection(db, "users"), where("username", "==", uname));
+        const existingUsersSnap = await getDocs(usersQuery);
+
+        const takenInLock = unameSnap.exists() && unameSnap.data().uid !== me.uid;
+        let takenInUsers = false;
+        existingUsersSnap.forEach(d => { if (d.id !== me.uid) takenInUsers = true; });
+
+        if (takenInLock || takenInUsers) {
+          errBox.textContent = "This username is already used";
+          btn.disabled = false;
+          btn.textContent = "Book Username & Enter";
+          return;
+        }
+
+        await setDoc(unameDocRef, { uid: me.uid, createdAt: serverTimestamp() });
+        me = {
+          uid: me.uid, email: me.email, fullName, username: uname, bio,
+          avatarUrl: "", bannerUrl: "", verified: false, verifiedUntil: null,
+          followers: [], following: []
+        };
+        await setDoc(doc(db, "users", me.uid), me);
+        initApp();
+      } catch (err) {
+        errBox.textContent = "Error: " + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Book Username & Enter";
+      }
+    };
+
+    function initApp() {
+      showScreen('mainScreen');
+      onSnapshot(collection(db, "users"), (snap) => {
+        allUsers = {};
+        snap.forEach(d => { allUsers[d.id] = d.data(); });
+        if (allUsers[me.uid]) me = allUsers[me.uid];
+        renderProfile();
+        renderUsersList();
+        renderChatUsers();
+      });
+      listenStories();
+      listenPosts();
+      listenIncomingCalls();
+    }
+
+    function renderAvatarHTML(u) {
+      if (u.avatarUrl) return `<img src="${u.avatarUrl}" />`;
+      return (u.fullName || u.username || "X")[0].toUpperCase();
+    }
+
+    function renderProfile() {
+      const verified = isUserVerified(me);
+      document.getElementById('headerUser').innerHTML = `@${me.username} ${verified ? blueTickSVG : ''}`;
+
+      const bannerBox = document.getElementById('profBannerBox');
+      bannerBox.innerHTML = me.bannerUrl ? `<img src="${me.bannerUrl}" />` : '';
+
+      const profAv = document.getElementById('profAvatar');
+      profAv.innerHTML = renderAvatarHTML(me);
+
+      document.getElementById('profFullName').innerHTML = `${me.fullName || me.username} ${verified ? blueTickSVG : ''}`;
+      document.getElementById('profUsername').textContent = `@${me.username}`;
+      document.getElementById('profBio').textContent = me.bio || "No bio yet.";
+
+      if (verified && me.verifiedUntil) {
+        const dStr = new Date(me.verifiedUntil).toLocaleDateString();
+        document.getElementById('blueTickExpiryTag').textContent = `☑️ Verified till ${dStr}`;
+      } else {
+        document.getElementById('blueTickExpiryTag').textContent = "";
+      }
+
+      const myPosts = allPosts.filter(p => p.uid === me.uid);
+      const totalLikes = myPosts.reduce((acc, p) => acc + (p.likes || []).length, 0);
+      document.getElementById('statMyPosts').textContent = myPosts.length;
+      document.getElementById('statMyFollowers').textContent = (me.followers || []).length;
+      document.getElementById('statMyFollowing').textContent = (me.following || []).length;
+
+      document.getElementById('proReach').textContent = ((me.followers || []).length * 14) + (totalLikes * 9) + (myPosts.length * 23);
+      document.getElementById('proLikes').textContent = totalLikes;
+      document.getElementById('proTickStatus').textContent = verified ? "☑️ Active Blue Tick Creator" : "Standard Account (₹45/mo for Blue Tick)";
+    }
+
+    document.getElementById('openEditProfileBtn').onclick = () => {
+      document.getElementById('editFullName').value = me.fullName || "";
+      document.getElementById('editBio').value = me.bio || "";
+      document.getElementById('editNameCount').textContent = `${(me.fullName || "").length}/25`;
+      document.getElementById('editBioCount').textContent = `${(me.bio || "").length}/120`;
+      document.getElementById('editProfileModal').classList.add('active');
+    };
+
+    document.getElementById('saveProfileChangesBtn').onclick = async () => {
+      const status = document.getElementById('editStatus');
+      status.textContent = "Saving...";
+      try {
+        const updates = {
+          fullName: document.getElementById('editFullName').value.trim().slice(0, 25) || me.username,
+          bio: document.getElementById('editBio').value.trim().slice(0, 120)
+        };
+        const avFile = document.getElementById('editAvatarFile').files[0];
+        if (avFile) {
+          const res = await processMediaFile(avFile, 320);
+          updates.avatarUrl = res.url;
+        }
+        const bnFile = document.getElementById('editBannerFile').files[0];
+        if (bnFile) {
+          const res = await processMediaFile(bnFile, 720);
+          updates.bannerUrl = res.url;
+        }
+        await updateDoc(doc(db, "users", me.uid), updates);
+        document.getElementById('editAvatarFile').value = "";
+        document.getElementById('editBannerFile').value = "";
+        status.textContent = "Saved! ✅";
+        setTimeout(() => { status.textContent = ""; document.getElementById('editProfileModal').classList.remove('active'); }, 700);
+      } catch (err) { status.textContent = err.message; }
+    };
+
+    document.getElementById('openProDashBtn').onclick = () => document.getElementById('proDashModal').classList.add('active');
+    document.getElementById('openSettingsBtn').onclick = () => {
+      document.getElementById('setUname').textContent = `@${me.username}`;
+      document.getElementById('setEmail').textContent = me.email;
+      document.getElementById('settingsModal').classList.add('active');
+    };
+
+    // 💳 ₹45 Blue Tick Subscription + Real qr.png Modified PhonePe QR with 5-Minute Expiry
+    document.getElementById('buyBlueTickBtn').onclick = () => {
+      document.getElementById('settingsModal').classList.remove('active');
+      document.getElementById('paymentModal').classList.add('active');
+      document.getElementById('qrExpiredMsg').style.display = 'none';
+      document.getElementById('paymentProofForm').style.display = 'flex';
+      document.getElementById('payStatusMsg').textContent = "";
+      document.getElementById('utrInput').value = "";
+
+      generateModifiedPhonePeQR(me.username);
+      startQrCountdown(300); // 5 minutes
+    };
+
+    function generateModifiedPhonePeQR(username) {
+      const canvas = document.getElementById('dynamicQrCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Header
+      ctx.fillStyle = "#5f259f";
+      ctx.fillRect(0, 0, canvas.width, 34);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`PhonePe • Chat X Blue Tick (₹45)`, canvas.width / 2, 22);
+
+      // Load real qr.png from the same directory
+      const qrImg = new Image();
+      qrImg.onload = () => {
+        ctx.drawImage(qrImg, 35, 42, 180, 180);
+      };
+      qrImg.src = "qr.png";
+
+      // Footer Details
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText(`Pay: ₹45.00 (1 Month Valid)`, canvas.width / 2, 242);
+      ctx.fillStyle = "#5f259f";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.fillText(`User: @${username} • Valid 5 Mins`, canvas.width / 2, 262);
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px sans-serif";
+      ctx.fillText(`Scan & Pay via PhonePe / UPI`, canvas.width / 2, 280);
+    }
+
+    function startQrCountdown(seconds) {
+      if (qrInterval) clearInterval(qrInterval);
+      let rem = seconds;
+      const badge = document.getElementById('qrTimerBadge');
+      const updateBadge = () => {
+        const m = String(Math.floor(rem / 60)).padStart(2, '0');
+        const s = String(rem % 60).padStart(2, '0');
+        badge.textContent = `${m}:${s}`;
+      };
+      updateBadge();
+      qrInterval = setInterval(() => {
+        rem--;
+        if (rem <= 0) {
+          clearInterval(qrInterval);
+          badge.textContent = "EXPIRED";
+          const canvas = document.getElementById('dynamicQrCanvas');
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = "rgba(0,0,0,0.84)";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#ff4d4d";
+          ctx.font = "bold 20px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("QR EXPIRED", canvas.width / 2, canvas.height / 2);
+          document.getElementById('qrExpiredMsg').style.display = 'block';
+          document.getElementById('paymentProofForm').style.display = 'none';
+        } else {
+          updateBadge();
+        }
+      }, 1000);
+    }
+
+    document.getElementById('closePaymentBtn').onclick = () => {
+      if (qrInterval) clearInterval(qrInterval);
+      document.getElementById('paymentModal').classList.remove('active');
+    };
+
+    document.getElementById('submitPaymentBtn').onclick = async () => {
+      const utr = document.getElementById('utrInput').value.trim();
+      const msg = document.getElementById('payStatusMsg');
+      if (utr.length < 6) {
+        msg.style.color = "#ff6b6b";
+        msg.textContent = "Sahi UPI Reference / UTR Number likhein.";
+        return;
+      }
+      await addDoc(collection(db, "payment_requests"), {
+        uid: me.uid,
+        username: me.username,
+        fullName: me.fullName || me.username,
+        email: me.email,
+        amount: 45,
+        utr: utr,
+        status: "pending",
+        createdAt: serverTimestamp()
+      });
+      if (qrInterval) clearInterval(qrInterval);
+      msg.style.color = "#4ade80";
+      msg.textContent = "✅ Payment request Admin ko bhej di gayi hai! Approve hote hi Blue Tick lag jayega.";
+      setTimeout(() => document.getElementById('paymentModal').classList.remove('active'), 2000);
+    };
+
+    // Stories
+    document.getElementById('storyFileInput').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const processed = await processMediaFile(file);
+        await addDoc(collection(db, "stories"), {
+          uid: me.uid, username: me.username, imageUrl: processed.url, createdAt: Date.now()
+        });
+      } catch (err) { alert(err.message); }
+      e.target.value = "";
+    };
+
+    function listenStories() {
+      const q = query(collection(db, "stories"), orderBy("createdAt", "desc"), limit(20));
+      onSnapshot(q, (snap) => {
+        const bar = document.getElementById('storiesBar');
+        const addBtn = bar.firstElementChild;
+        bar.innerHTML = "";
+        bar.appendChild(addBtn);
+        const now = Date.now();
+        snap.forEach(d => {
+          const s = d.data();
+          if (now - s.createdAt > 24 * 60 * 60 * 1000) return;
+          const u = allUsers[s.uid] || { username: s.username, verified: false };
+          const item = document.createElement('div');
+          item.className = 'story-item';
+          item.innerHTML = `
+            <div class="story-ring"><div class="story-inner"><img src="${s.imageUrl}" /></div></div>
+            <span class="story-label">${u.username}</span>
+          `;
+          item.onclick = () => {
+            document.getElementById('storyViewerUser').innerHTML = `@${u.username} ${isUserVerified(u) ? blueTickSVG : ''}`;
+            document.getElementById('storyViewerImg').src = s.imageUrl;
+            document.getElementById('storyViewer').classList.add('active');
+          };
+          bar.appendChild(item);
+        });
+      });
+    }
+    document.getElementById('closeStoryBtn').onclick = () => document.getElementById('storyViewer').classList.remove('active');
+
+    // Search & Follow
+    document.getElementById('searchInput').oninput = renderUsersList;
+    function renderUsersList() {
+      const term = document.getElementById('searchInput').value.trim().toLowerCase();
+      const list = document.getElementById('usersSearchList');
+      list.innerHTML = "";
+      Object.values(allUsers).forEach(u => {
+        if (u.uid === me.uid) return;
+        const matchUname = (u.username || "").toLowerCase().includes(term);
+        const matchName = (u.fullName || "").toLowerCase().includes(term);
+        if (term && !matchUname && !matchName) return;
+
+        const isFollowing = (me.following || []).includes(u.uid);
+        const verified = isUserVerified(u);
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="user-row">
+            <div class="avatar">${renderAvatarHTML(u)}</div>
+            <div class="u-meta">
+              <div class="u-title">${u.fullName || u.username} ${verified ? blueTickSVG : ''}</div>
+              <div class="u-sub">@${u.username} • ${(u.followers || []).length} followers</div>
+            </div>
+            <button class="follow-btn ${isFollowing ? 'following' : ''}">${isFollowing ? 'Following' : 'Follow'}</button>
+            <button class="msg-pill">Chat</button>
+          </div>
+        `;
+        card.querySelector('.follow-btn').onclick = () => toggleFollow(u.uid, isFollowing);
+        card.querySelector('.msg-pill').onclick = () => openDM(u);
+        list.appendChild(card);
+      });
+    }
+
+    async function toggleFollow(targetUid, isFollowing) {
+      const myRef = doc(db, "users", me.uid);
+      const targetRef = doc(db, "users", targetUid);
+      if (isFollowing) {
+        await updateDoc(myRef, { following: arrayRemove(targetUid) });
+        await updateDoc(targetRef, { followers: arrayRemove(me.uid) });
+      } else {
+        await updateDoc(myRef, { following: arrayUnion(targetUid) });
+        await updateDoc(targetRef, { followers: arrayUnion(me.uid) });
+      }
+    }
+
+    function renderChatUsers() {
+      const list = document.getElementById('chatUsersList');
+      list.innerHTML = "";
+      Object.values(allUsers).forEach(u => {
+        if (u.uid === me.uid) return;
+        const verified = isUserVerified(u);
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.cursor = 'pointer';
+        card.innerHTML = `
+          <div class="user-row">
+            <div class="avatar">${renderAvatarHTML(u)}</div>
+            <div class="u-meta">
+              <div class="u-title">${u.fullName || u.username} ${verified ? blueTickSVG : ''}</div>
+              <div class="u-sub">@${u.username} • Tap to DM or Call</div>
+            </div>
+            <span style="color:#00d2ff;font-size:18px;">💬</span>
+          </div>
+        `;
+        card.onclick = () => openDM(u);
+        list.appendChild(card);
+      });
+    }
+
+    // Create Post
+    document.getElementById('postFile').onchange = (e) => {
+      const f = e.target.files[0];
+      document.getElementById('selectedFileName').textContent = f ? `Selected: ${f.name}` : "";
+    };
+
+    document.getElementById('publishPostBtn').onclick = async () => {
+      const file = document.getElementById('postFile').files[0];
+      const caption = document.getElementById('postCaption').value.trim().slice(0, 200);
+      const status = document.getElementById('uploadStatus');
+      if (!file && !caption) return;
+
+      status.textContent = "Posting...";
+      let mediaUrl = "";
+      let mediaType = "";
+
+      try {
+        if (file) {
+          const processed = await processMediaFile(file);
+          mediaUrl = processed.url;
+          mediaType = processed.type;
+        }
+        await addDoc(collection(db, "posts"), {
+          uid: me.uid, username: me.username, caption, mediaUrl, mediaType,
+          likes: [], comments: [], createdAt: serverTimestamp()
+        });
+        document.getElementById('postFile').value = "";
+        document.getElementById('postCaption').value = "";
+        document.getElementById('selectedFileName').textContent = "";
+        status.textContent = "Shared! ✅";
+        setTimeout(() => { status.textContent = ""; switchTab('tabFeed'); }, 900);
+      } catch (err) { status.textContent = err.message; }
+    };
+
+    function listenPosts() {
+      const q = query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(25));
+      onSnapshot(q, (snap) => {
+        allPosts = [];
+        const feed = document.getElementById('feedList');
+        feed.innerHTML = "";
+        snap.forEach(d => {
+          const p = { id: d.id, ...d.data() };
+          allPosts.push(p);
+          const u = allUsers[p.uid] || { username: p.username, fullName: p.username, verified: false };
+          const verified = isUserVerified(u);
+          const likes = p.likes || [];
+          const comments = p.comments || [];
+          const isLiked = likes.includes(me.uid);
+
+          const card = document.createElement('div');
+          card.className = 'card';
+          let mediaHTML = "";
+          if (p.mediaUrl && p.mediaType === 'image') mediaHTML = `<img src="${p.mediaUrl}" class="post-media" />`;
+          if (p.mediaUrl && p.mediaType === 'video') mediaHTML = `<video src="${p.mediaUrl}" class="post-media" controls></video>`;
+
+          const commentsHTML = comments.slice(-3).map(c => `<div><b>@${c.username}:</b> ${c.text}</div>`).join('');
+
+          card.innerHTML = `
+            <div class="user-row">
+              <div class="avatar" style="width:32px;height:32px;font-size:13px;">${renderAvatarHTML(u)}</div>
+              <div style="flex:1;">
+                <div class="u-title">${u.fullName || u.username} ${verified ? blueTickSVG : ''}</div>
+                <div class="u-sub">@${u.username}</div>
+              </div>
+            </div>
+            ${mediaHTML}
+            ${p.caption ? `<div style="font-size:13.5px;color:#e2e8f0;">${p.caption}</div>` : ''}
+            <div class="post-actions">
+              <button class="action-btn like-btn ${isLiked ? 'liked' : ''}">${isLiked ? '❤️' : '🤍'} ${likes.length}</button>
+              <span style="font-size:12.5px;color:#94a3b8;">💬 ${comments.length}</span>
+            </div>
+            <div class="comments-box">
+              ${commentsHTML}
+              <div class="comment-input-row">
+                <input type="text" maxlength="100" placeholder="Comment likhein (max 100)..." />
+                <button class="follow-btn" style="padding:5px 10px;border-radius:8px;">Send</button>
+              </div>
+            </div>
+          `;
+
+          card.querySelector('.like-btn').onclick = async () => {
+            const pRef = doc(db, "posts", d.id);
+            await updateDoc(pRef, { likes: isLiked ? arrayRemove(me.uid) : arrayUnion(me.uid) });
+          };
+
+          const cInput = card.querySelector('.comment-input-row input');
+          card.querySelector('.comment-input-row button').onclick = async () => {
+            const txt = cInput.value.trim().slice(0, 100);
+            if (!txt) return;
+            cInput.value = "";
+            await updateDoc(doc(db, "posts", d.id), {
+              comments: arrayUnion({ username: me.username, text: txt })
+            });
+          };
+
+          feed.appendChild(card);
+        });
+        if (me) renderProfile();
+      });
+    }
+
+    // 1-on-1 DM
+    function getRoomId(uid1, uid2) { return [uid1, uid2].sort().join('_'); }
+
+    function openDM(partner) {
+      activePartner = partner;
+      const verified = isUserVerified(partner);
+      document.getElementById('dmPartnerName').innerHTML = `@${partner.username} ${verified ? blueTickSVG : ''}`;
+      showScreen('dmScreen');
+
+      if (dmUnsub) dmUnsub();
+      const roomId = getRoomId(me.uid, partner.uid);
+      const q = query(collection(db, "chats", roomId, "messages"), orderBy("createdAt", "asc"), limit(60));
+      const box = document.getElementById('dmChatBox');
+
+      dmUnsub = onSnapshot(q, (snap) => {
+        box.innerHTML = "";
+        snap.forEach(d => {
+          const m = d.data();
+          const isMe = m.sender === me.uid;
+          const div = document.createElement('div');
+          div.className = `msg ${isMe ? 'me' : 'other'}`;
+          let content = m.text ? `<div>${m.text}</div>` : '';
+          if (m.mediaUrl && m.mediaType === 'image') content += `<img src="${m.mediaUrl}" />`;
+          if (m.mediaUrl && m.mediaType === 'video') content += `<video src="${m.mediaUrl}" controls></video>`;
+          const t = m.createdAt ? m.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+          div.innerHTML = `${content}<span class="time">${t}</span>`;
+          box.appendChild(div);
+        });
+        box.scrollTop = box.scrollHeight;
+      });
+    }
+
+    document.getElementById('closeDmBtn').onclick = () => { if (dmUnsub) dmUnsub(); showScreen('mainScreen'); };
+
+    document.getElementById('dmForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('dmInput');
+      const text = input.value.trim().slice(0, 500);
+      if (!text || !activePartner) return;
+      input.value = "";
+      const roomId = getRoomId(me.uid, activePartner.uid);
+      await addDoc(collection(db, "chats", roomId, "messages"), { sender: me.uid, text, createdAt: serverTimestamp() });
+    };
+
+    document.getElementById('dmMediaInput').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file || !activePartner) return;
+      try {
+        const processed = await processMediaFile(file);
+        const roomId = getRoomId(me.uid, activePartner.uid);
+        await addDoc(collection(db, "chats", roomId, "messages"), {
+          sender: me.uid, mediaUrl: processed.url, mediaType: processed.type, createdAt: serverTimestamp()
+        });
+      } catch (err) { alert(err.message); }
+      e.target.value = "";
+    };
+
+    // WebRTC Voice & Video Call
+    let pc = null;
+    let localStream = null;
+    const servers = { iceServers: [{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }] };
+
+    document.getElementById('voiceCallBtn').onclick = () => startCall(false);
+    document.getElementById('videoCallBtn').onclick = () => startCall(true);
+
+    async function startCall(isVideo) {
+      if (!activePartner) return;
+      const overlay = document.getElementById('callOverlay');
+      overlay.classList.add('active');
+      document.getElementById('callTitle').textContent = `@${activePartner.username}`;
+      document.getElementById('callStatusText').textContent = isVideo ? "Video Calling..." : "Voice Calling...";
+      document.getElementById('acceptCallBtn').style.display = 'none';
+
+      localStream = await navigator.mediaDevices.getUserMedia({ video: isVideo, audio: true });
+      document.getElementById('localVideo').srcObject = localStream;
+
+      pc = new RTCPeerConnection(servers);
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+
+      const remoteStream = new MediaStream();
+      document.getElementById('remoteVideo').srcObject = remoteStream;
+      pc.ontrack = e => e.streams[0].getTracks().forEach(t => remoteStream.addTrack(t));
+
+      const callDoc = doc(db, "calls", activePartner.uid);
+      const offerCandidates = collection(callDoc, "offerCandidates");
+      const answerCandidates = collection(callDoc, "answerCandidates");
+      pc.onicecandidate = e => { if (e.candidate) addDoc(offerCandidates, e.candidate.toJSON()); };
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await setDoc(callDoc, { callerUid: me.uid, callerName: me.username, isVideo, offer: { sdp: offer.sdp, type: offer.type } });
+
+      onSnapshot(callDoc, snap => {
+        const data = snap.data();
+        if (!data) { endCallCleanup(); return; }
+        if (data.answer && !pc.currentRemoteDescription) {
+          document.getElementById('callStatusText').textContent = "Connected 🟢";
+          pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+        }
+      });
+
+      onSnapshot(answerCandidates, snap => {
+        snap.docChanges().forEach(c => { if (c.type === 'added') pc.addIceCandidate(new RTCIceCandidate(c.doc.data())); });
+      });
+    }
+
+    function listenIncomingCalls() {
+      const myCallDoc = doc(db, "calls", me.uid);
+      onSnapshot(myCallDoc, async (snap) => {
+        const data = snap.data();
+        if (!data || !data.offer || data.answer) return;
+
+        const overlay = document.getElementById('callOverlay');
+        overlay.classList.add('active');
+        document.getElementById('callTitle').textContent = `@${data.callerName}`;
+        document.getElementById('callStatusText').textContent = data.isVideo ? "Incoming Video Call..." : "Incoming Voice Call...";
+        const acceptBtn = document.getElementById('acceptCallBtn');
+        acceptBtn.style.display = 'inline-block';
+
+        acceptBtn.onclick = async () => {
+          acceptBtn.style.display = 'none';
+          document.getElementById('callStatusText').textContent = "Connected 🟢";
+
+          localStream = await navigator.mediaDevices.getUserMedia({ video: data.isVideo, audio: true });
+          document.getElementById('localVideo').srcObject = localStream;
+
+          pc = new RTCPeerConnection(servers);
+          localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+
+          const remoteStream = new MediaStream();
+          document.getElementById('remoteVideo').srcObject = remoteStream;
+          pc.ontrack = e => e.streams[0].getTracks().forEach(t => remoteStream.addTrack(t));
+
+          const offerCandidates = collection(myCallDoc, "offerCandidates");
+          const answerCandidates = collection(myCallDoc, "answerCandidates");
+          pc.onicecandidate = e => { if (e.candidate) addDoc(answerCandidates, e.candidate.toJSON()); };
+
+          await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          await updateDoc(myCallDoc, { answer: { type: answer.type, sdp: answer.sdp } });
+
+          onSnapshot(offerCandidates, cSnap => {
+            cSnap.docChanges().forEach(c => { if (c.type === 'added') pc.addIceCandidate(new RTCIceCandidate(c.doc.data())); });
+          });
+        };
+      });
+    }
+
+    document.getElementById('endCallBtn').onclick = async () => {
+      if (activePartner) await deleteDoc(doc(db, "calls", activePartner.uid)).catch(() => {});
+      await deleteDoc(doc(db, "calls", me.uid)).catch(() => {});
+      endCallCleanup();
+    };
+
+    function endCallCleanup() {
+      document.getElementById('callOverlay').classList.remove('active');
+      if (localStream) localStream.getTracks().forEach(t => t.stop());
+      if (pc) pc.close();
+      pc = null; localStream = null;
+    }
+  </script>
+</body>
+</html>
